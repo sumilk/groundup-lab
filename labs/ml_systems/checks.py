@@ -27,16 +27,24 @@ def bigram(m):
     close(m.bigram_nll(p, ["a", "a"]), -math.log(.25))
 
 
+def _check_attention_shape(output, q, v):
+    assert len(output) == len(q), "Expected one output row per query"
+    assert all(len(row) == len(v[0]) for row in output), "Output width must match value width"
+
+
 def attention(m):
     q, k, v = [[0], [0], [0]], [[1], [2], [3]], [[2], [4], [12]]
     output = m.causal_attention(q, k, v)
+    _check_attention_shape(output, q, v)
     for row, expected in zip(output, [2, 3, 6]):
         close(row[0], expected)
     q = [[1., 0.], [0., 1.], [1., 1.]]
     k = [[.1, .3], [.7, .2], [.8, -.2]]
     v = [[2., -1.], [3., 4.], [6., 1.]]
     output = m.causal_attention(q, k, v)
+    _check_attention_shape(output, q, v)
     changed = m.causal_attention(q, k[:2]+[[100., -100.]], v[:2]+[[100., 100.]])
+    _check_attention_shape(changed, q, v)
     for old, new in zip(output[:2], changed[:2]):
         for a, b in zip(old, new):
             close(a, b)
